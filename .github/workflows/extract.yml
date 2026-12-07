@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Find and extract ZIP
+      - name: Extract ZIP
         shell: bash
         run: |
           set -e
@@ -23,29 +23,26 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: No ZIP file found in repository root."
-            ls -la
+            echo "No ZIP found!"
             exit 1
           fi
 
-          echo "Found ZIP: $ZIP_FILE"
+          mkdir extracted
+          unzip -q "$ZIP_FILE" -d extracted
 
-          TEMP_DIR=$(mktemp -d)
-          unzip -q "$ZIP_FILE" -d "$TEMP_DIR"
-
-          echo "ZIP contents:"
-          find "$TEMP_DIR" -maxdepth 3 -type f
-
-          shopt -s dotglob nullglob
-          ITEMS=("$TEMP_DIR"/*)
+          SOURCE="extracted"
+          ITEMS=(extracted/*)
 
           if [ ${#ITEMS[@]} -eq 1 ] && [ -d "${ITEMS[0]}" ]; then
-            cp -a "${ITEMS[0]}/." .
-          else
-            cp -a "$TEMP_DIR/." .
+            SOURCE="${ITEMS[0]}"
           fi
 
-          rm -rf "$TEMP_DIR"
+          sudo apt-get update -qq
+          sudo apt-get install -y rsync
+
+          rsync -av \
+            --exclude='.github/workflows/build.yml' \
+            "$SOURCE/" ./
 
       - name: Commit extracted files
         run: |
@@ -58,6 +55,6 @@ jobs:
             git commit -m "Extract Quick Mention plugin"
             git push
           else
-            echo "No new files to commit."
+            echo "Nothing to commit"
           fi
           
