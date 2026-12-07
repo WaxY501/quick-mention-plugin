@@ -1,0 +1,60 @@
+name: Build Quick Mention plugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'plugins/quick-mention/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this plugin repository
+        uses: actions/checkout@v4
+
+      - name: Check out the official Revenge plugin template
+        uses: actions/checkout@v4
+        with:
+          repository: revenge-mod/revenge-plugin-template
+          ref: main
+          path: revenge-template
+
+      - name: Copy Quick Mention into the template
+        run: |
+          mkdir -p revenge-template/plugins/quick-mention
+          cp -R plugins/quick-mention/. revenge-template/plugins/quick-mention/
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install JavaScript dependencies
+        working-directory: revenge-template
+        run: bun install
+
+      - name: Build Quick Mention JavaScript bundle
+        working-directory: revenge-template
+        run: bun run build quick-mention
+
+      - name: Package installable plugin ZIP
+        working-directory: revenge-template
+        run: ./gradlew packageQuickMention
+
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-mention-installable
+          path: revenge-template/build/dist/*.zip
+          if-no-files-found: error
+          retention-days: 30

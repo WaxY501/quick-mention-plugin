@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "quick-mention",
+  "name": "Quick Mention",
+  "description": "Floating previous/next mention controls with optional composer focus.",
+  "author": "Quick Mention Community",
+  "version": "0.1.0",
+  "dependencies": {
+    "revenge.api": { "version": ">=1" },
+    "discord": { "version": ">=356.11" }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}
